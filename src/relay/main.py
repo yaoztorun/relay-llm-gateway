@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from relay import __version__
+from relay.api.errors import register_exception_handlers
 from relay.api.routes import health
 from relay.config import Settings
 
@@ -25,5 +26,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if expose_docs else None,
     )
     app.state.settings = settings
+    register_exception_handlers(app)
     app.include_router(health.router)
     return app
