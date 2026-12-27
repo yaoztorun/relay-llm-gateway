@@ -15,7 +15,7 @@ from relay.providers.base import (
     ProviderUnavailableError,
     TokenUsage,
 )
-from relay.providers.mock import Fail, Fault, MockProvider, Succeed
+from relay.providers.mock import Fail, Fault, MockProvider, Step, Succeed
 
 
 def make_request(
@@ -271,7 +271,7 @@ async def test_call_count_matches_recorded_calls() -> None:
 
 
 async def test_recording_can_be_disabled_without_changing_behaviour() -> None:
-    script = [Fail("timeout"), Succeed("second"), Succeed("third")]
+    script: list[Step] = [Fail("timeout"), Succeed("second"), Succeed("third")]
     provider = MockProvider("mock", script, record_calls=False)
 
     with pytest.raises(ProviderTimeoutError):
