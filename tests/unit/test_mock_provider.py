@@ -257,3 +257,28 @@ def test_request_optional_fields_default_to_unset() -> None:
     assert request.top_p is None
     assert request.stop == ()
     assert request.user is None
+
+
+async def test_call_count_matches_recorded_calls() -> None:
+    provider = MockProvider("mock", [Fail("unavailable")])
+
+    with pytest.raises(ProviderUnavailableError):
+        await provider.complete(make_request())
+    await provider.complete(make_request())
+
+    assert provider.call_count == 2
+    assert len(provider.calls) == 2
+
+
+async def test_recording_can_be_disabled_without_changing_behaviour() -> None:
+    script = [Fail("timeout"), Succeed("second"), Succeed("third")]
+    provider = MockProvider("mock", script, record_calls=False)
+
+    with pytest.raises(ProviderTimeoutError):
+        await provider.complete(make_request())
+    contents = [(await provider.complete(make_request())).content for _ in range(3)]
+
+    assert contents[:2] == ["second", "third"]
+    assert contents[2].startswith("Mock reply from mock")
+    assert provider.call_count == 4
+    assert provider.calls == []

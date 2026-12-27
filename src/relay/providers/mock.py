@@ -47,6 +47,8 @@ class MockProvider:
     """Plays ``script`` one step per call, in call order, then repeats ``default`` forever.
 
     Tokens are simulated as whitespace-separated words, so usage is exact and predictable.
+    Every request is kept in ``calls`` for assertions; pass ``record_calls=False`` in a
+    long-running process, where that list would grow without bound and retain prompts.
     """
 
     def __init__(
@@ -56,21 +58,30 @@ class MockProvider:
         *,
         default: Step | None = None,
         sleep: Sleep = asyncio.sleep,
+        record_calls: bool = True,
     ) -> None:
         self._name = name
         self._script = tuple(script)
         self._default: Step = default if default is not None else Succeed()
         self._sleep = sleep
+        self._record_calls = record_calls
+        self._call_count = 0
         self.calls: list[ProviderRequest] = []
 
     @property
     def name(self) -> str:
         return self._name
 
+    @property
+    def call_count(self) -> int:
+        return self._call_count
+
     async def complete(self, request: ProviderRequest) -> ProviderResponse:
         # Claim the step before the first await so concurrent calls map to steps in call order.
-        position = len(self.calls)
-        self.calls.append(request)
+        position = self._call_count
+        self._call_count += 1
+        if self._record_calls:
+            self.calls.append(request)
         step = self._script[position] if position < len(self._script) else self._default
 
         if step.latency > 0:
